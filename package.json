@@ -42,7 +42,7 @@
 		"@date-fns/utc": "^2.1.1",
 		"@types/jsdom": "^30.0.0",
 		"date-fns": "^4.4.0",
-		"jsdom": "^30.0.1",
+		"jsdom": "^31.0.1",
 		"markdown-it": "^15.0.0",
 		"octokit": "^5.0.5",
 		"pagefind": "^1.5.2",
