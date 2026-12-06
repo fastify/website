@@ -18,17 +18,17 @@ requests-per-second velocity gauge in the hero.
 
 ## Commands
 
-| Command            | Action                                                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `npm install`     | Install dependencies                                                                                                     |
-| `npm run dev`     | Start the dev server at `localhost:4321`                                                                                 |
-| `npm run build:website` | Build to `build/`, optimize production images, and generate the Pagefind search index                                     |
-| `npm run preview` | Preview the production build locally                                                                                     |
-| `npm run lint`    | Lint with [Biome](https://biomejs.dev)                                                                                   |
-| `npm run format`  | Format with Biome (`format` to verify)                                                                                   |
-| `npm run check`   | Type-check via [`astro check`](https://docs.astro.build/en/reference/cli-reference/#astro-check) (run by CI on every PR) |
-| `npm test`        | Run unit tests with the Node.js test runner                                                                              |
-| `npm run test:update-snapshots` | Run unit tests and rewrite their snapshots (`test/*.snapshot`)                                            |
+| Command                         | Action                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm install`                   | Install dependencies                                                                                                     |
+| `npm run dev`                   | Start the dev server at `localhost:4321`                                                                                 |
+| `npm run build:website`         | Build to `build/`, optimize production images, and generate the Pagefind search index                                    |
+| `npm run preview`               | Preview the production build locally                                                                                     |
+| `npm run lint`                  | Lint with [Biome](https://biomejs.dev)                                                                                   |
+| `npm run format`                | Format with Biome (`format` to verify)                                                                                   |
+| `npm run check`                 | Type-check via [`astro check`](https://docs.astro.build/en/reference/cli-reference/#astro-check) (run by CI on every PR) |
+| `npm test`                      | Run unit tests with the Node.js test runner                                                                              |
+| `npm run test:update-snapshots` | Run unit tests and rewrite their snapshots (`test/*.snapshot`)                                                           |
 
 > Search only works against a production build (`npm run build:website`), because the
 > Pagefind index is generated from the built HTML. In `dev` the search modal
@@ -110,10 +110,10 @@ Foundation program using Carbon's JSON API — there is no third-party script.
 browser, and `src/components/CarbonAd.astro` emits the (initially hidden)
 slots. The design follows the [nodejs.org integration](https://github.com/nodejs/nodejs.org/pull/9250).
 
-| Format  | Zone key   | Where                                                                    |
-| ------- | ---------- | ------------------------------------------------------------------------ |
+| Format  | Zone key   | Where                                                                        |
+| ------- | ---------- | ---------------------------------------------------------------------------- |
 | Top Bar | `CWBI45QW` | Compact card above the docs title, and below `PageHeader` when it gets `ads` |
-| Sidebar | `CWBI45QI` | Below "On this page" in docs, only at the `xl` breakpoint and with a TOC |
+| Sidebar | `CWBI45QI` | Below "On this page" in docs, only at the `xl` breakpoint and with a TOC     |
 
 A page shows **at most one ad**: on docs, the Sidebar when the page loads at
 `xl` with a TOC, otherwise the Top Bar. Resizing never loads a second one.
