@@ -1,0 +1,77 @@
+---
+import ButtonLink from "~/components/ButtonLink.astro";
+import Icon from "~/components/Icon.astro";
+import OrganizationLogo from "~/components/OrganizationLogo.astro";
+import { SPONSORS } from "~/data/site";
+import { withBase } from "~/lib/href";
+
+// Financial sponsors only: collaborators' organizations stay on the
+// organizations page. Tier 4 leads, tier 3 follows, as on that page.
+const tiers = [
+	{
+		label: "[tier 04]",
+		name: "// strategic sponsors",
+		sponsors: SPONSORS.filter((s) => s.tier === "tier_4"),
+		highlight: true,
+	},
+	{
+		label: "[tier 03]",
+		name: "// supporting sponsors",
+		sponsors: SPONSORS.filter((s) => s.tier === "tier_3"),
+		highlight: false,
+	},
+].filter((tier) => tier.sponsors.length > 0);
+---
+
+<section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 2xl:max-w-[100rem]">
+  <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="eyebrow">// sponsors</p>
+      <h2
+        class="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+      >
+        Backed by our sponsors
+      </h2>
+      <p class="mt-4 max-w-lg text-lg leading-relaxed text-fg-soft">
+        Fastify is free and open source. These organizations fund the work that
+        keeps it fast, secure and maintained.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <ButtonLink href="https://github.com/sponsors/fastify" external>
+        <Icon name="github" size={18} /> Become a sponsor
+      </ButtonLink>
+      <ButtonLink href={withBase("/organizations/")} variant="secondary">
+        All organizations <Icon name="arrow" size={18} />
+      </ButtonLink>
+    </div>
+  </div>
+
+  <div class="grid gap-4">
+    {
+      tiers.map((tier) => (
+        <div
+          class:list={[
+            "relative overflow-hidden rounded-2xl border border-border p-6 sm:p-10",
+            tier.highlight ? "bg-telemetry" : "bg-surface/40",
+          ]}
+        >
+          {tier.highlight && (
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-40 glow-amber opacity-60" />
+          )}
+          <div class="relative flex items-center gap-3">
+            <span class="font-mono text-xs uppercase tracking-[0.18em] text-amber-ink">
+              {tier.label}
+            </span>
+            <h3 class="eyebrow">{tier.name}</h3>
+          </div>
+          <div class="relative mt-6 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            {tier.sponsors.map((s) => (
+              <OrganizationLogo sponsor={s} variant="section" />
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>
