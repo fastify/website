@@ -154,88 +154,88 @@ export const FEATURES: Feature[] = [
 	},
 ];
 
-// Financial supporters buy visibility: their logo is rendered larger the higher
-// their tier. `collaborator` covers organizations run by Fastify collaborators.
-export type SponsorTier = "collaborator" | "tier_3" | "tier_4";
-
 export type Sponsor = {
 	name: string;
 	url: string;
 	/** Logo filename served from `public/organizations/`. */
 	image: string;
-	tier: SponsorTier;
 	/** Set when the logo is light-coloured and must be inverted on light tiles. */
 	invert?: boolean;
 };
 
-export const SPONSORS: Sponsor[] = [
+// Organizations run by Fastify collaborators.
+export const COLLABORATOR_ORGANIZATIONS: Sponsor[] = [
 	{
 		name: "HospitalRun",
 		url: "https://hospitalrun.io/",
 		image: "hospitalrun.svg",
-		tier: "collaborator",
 	},
 	{
 		name: "Nearform",
 		url: "https://nearform.com",
 		image: "nearform.svg",
-		tier: "collaborator",
 	},
 	{
 		name: "Platformatic",
 		url: "https://platformatic.dev",
 		image: "platformatic.svg",
-		tier: "collaborator",
 	},
+];
+
+// Financial supporters buy visibility: the higher the tier, the more
+// prominently their logo is displayed.
+export const SPONSORS_TIER_4: Sponsor[] = [
+	{
+		name: "SerpApi",
+		url: "https://serpapi.com/?utm_source=fastify",
+		image: "serpapi.svg",
+	},
+];
+
+export const SPONSORS_TIER_3: Sponsor[] = [
 	{
 		name: "val town",
 		url: "https://www.val.town/",
 		image: "val-town.svg",
-		tier: "tier_3",
 	},
 	{
 		name: "Handsontable",
 		url: "https://handsontable.com/docs/react-data-grid/?utm_source=Fastify_homepage&utm_medium=sponsorship&utm_campaign=library_sponsorship_2024",
 		image: "handsontable.svg",
-		tier: "tier_3",
-	},
-	{
-		name: "SerpApi",
-		url: "https://serpapi.com/?utm_source=fastify",
-		image: "serpapi.svg",
-		tier: "tier_4",
 	},
 	{
 		name: "kogiQA",
 		url: "https://kogiqa.com/",
 		image: "kogiQALogo.svg",
-		tier: "tier_3",
 	},
 	{
 		name: "Lokalise",
 		url: "https://lokalise.com/",
 		image: "lokalise.svg",
-		tier: "tier_3",
 	},
 	{
 		name: "Photon",
 		url: "https://photon.codes/",
 		image: "photon.svg",
-		tier: "tier_3",
 		invert: true,
 	},
 	{
 		name: "N-iX",
 		url: "https://www.n-ix.com/",
 		image: "n-ix.svg",
-		tier: "tier_3",
 	},
 	{
 		name: "TestMu AI",
 		url: "https://www.testmuai.com/?utm_medium=sponsor&utm_source=fastify",
 		image: "testmuai.svg",
-		tier: "tier_3",
 	},
+];
+
+// Every logo shown on the site, highest visibility first.
+export const SPONSORS: Sponsor[] = [
+	...COLLABORATOR_ORGANIZATIONS,
+	...SPONSORS_TIER_4,
+	...SPONSORS_TIER_3,
 ];
 
 export const LEADS: ProfileCardPerson[] = [
