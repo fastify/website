@@ -4,15 +4,20 @@ import Icon from "~/components/Icon.astro";
 import OpenJSF from "~/components/OpenJSF.astro";
 import OrganizationLogo from "~/components/OrganizationLogo.astro";
 import PageHeader from "~/components/PageHeader.astro";
-import { SITE, SPONSORS } from "~/data/site";
+import {
+	COLLABORATOR_ORGANIZATIONS,
+	SITE,
+	SPONSORS_TIER_3,
+	SPONSORS_TIER_4,
+} from "~/data/site";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 
-const collaborator = SPONSORS.filter((s) => s.tier === "collaborator");
+const collaborator = COLLABORATOR_ORGANIZATIONS;
 
 // Tier 4 leads the page, tier 3 follows — each in its own section so the
 // hierarchy is read from the framing, not from logo size.
-const tier4 = SPONSORS.filter((s) => s.tier === "tier_4");
-const tier3 = SPONSORS.filter((s) => s.tier === "tier_3");
+const tier4 = SPONSORS_TIER_4;
+const tier3 = SPONSORS_TIER_3;
 ---
 
 <BaseLayout

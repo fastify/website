@@ -2,7 +2,7 @@
 import ButtonLink from "~/components/ButtonLink.astro";
 import Icon from "~/components/Icon.astro";
 import OrganizationLogo from "~/components/OrganizationLogo.astro";
-import { SPONSORS } from "~/data/site";
+import { SPONSORS_TIER_3, SPONSORS_TIER_4 } from "~/data/site";
 import { withBase } from "~/lib/href";
 
 // Financial sponsors only: collaborators' organizations stay on the
@@ -11,13 +11,13 @@ const tiers = [
 	{
 		label: "[tier 04]",
 		name: "// strategic sponsors",
-		sponsors: SPONSORS.filter((s) => s.tier === "tier_4"),
+		sponsors: SPONSORS_TIER_4,
 		highlight: true,
 	},
 	{
 		label: "[tier 03]",
 		name: "// supporting sponsors",
-		sponsors: SPONSORS.filter((s) => s.tier === "tier_3"),
+		sponsors: SPONSORS_TIER_3,
 		highlight: false,
 	},
 ].filter((tier) => tier.sponsors.length > 0);
