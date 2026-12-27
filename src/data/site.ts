@@ -194,11 +194,6 @@ export const SPONSORS_TIER_4: Sponsor[] = [
 
 export const SPONSORS_TIER_3: Sponsor[] = [
 	{
-		name: "val town",
-		url: "https://www.val.town/",
-		image: "val-town.svg",
-	},
-	{
 		name: "Handsontable",
 		url: "https://handsontable.com/docs/react-data-grid/?utm_source=Fastify_homepage&utm_medium=sponsorship&utm_campaign=library_sponsorship_2024",
 		image: "handsontable.svg",
@@ -228,6 +223,11 @@ export const SPONSORS_TIER_3: Sponsor[] = [
 		name: "TestMu AI",
 		url: "https://www.testmuai.com/?utm_medium=sponsor&utm_source=fastify",
 		image: "testmuai.svg",
+	},
+	{
+		name: "Coreload",
+		url: "https://coreload.com/",
+		image: "coreload.svg",
 	},
 ];
 
