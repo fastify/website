@@ -224,6 +224,11 @@ export const SPONSORS_TIER_3: Sponsor[] = [
 		url: "https://www.testmuai.com/?utm_medium=sponsor&utm_source=fastify",
 		image: "testmuai.svg",
 	},
+	{
+		name: "Coreload",
+		url: "https://coreload.com/",
+		image: "coreload.svg",
+	},
 ];
 
 // Every logo shown on the site, highest visibility first.
