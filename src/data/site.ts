@@ -326,6 +326,10 @@ export const COLLABORATORS: ProfileCardPerson[] = [
 		name: "Issei Horie",
 		login: "is2ei",
 	},
+	{
+		name: "Luca Del Puppo",
+		login: "Puppo",
+	},
 ];
 
 export const PAST_COLLABORATORS: ProfileCardPerson[] = [
