@@ -21,6 +21,7 @@
  */
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import pino from "pino";
 import frameworks from "./frameworks.json" with { type: "json" };
 
@@ -42,8 +43,12 @@ const SCENARIOS = [
 const RAW_BASE_URL =
 	"https://raw.githubusercontent.com/fastify/benchmarks/main";
 const GITHUB_BASE_URL = "https://api.github.com/repos/fastify/benchmarks";
+const GITHUB_API_HOST = new URL(GITHUB_BASE_URL).hostname;
 const FRAMEWORK_TAGS = frameworks.map(({ tag }) => tag);
 const TIMEOUT_MS = 10_000;
+const MAX_RETRIES = 4;
+const BASE_BACKOFF_MS = 1_000;
+const MAX_RETRY_DELAY_MS = 10_000;
 
 const log = pino({
 	level: process.env.LOG_LEVEL || "debug",
@@ -172,22 +177,83 @@ function isValidBenchmark(data) {
 		.some((item) => !Number.isNaN(Number(item.requests)));
 }
 
-async function getJSON(url) {
+function buildHeaders(url) {
 	const headers = {
 		"User-Agent": "fastify-website-script",
-		Accept: "application/vnd.github+json",
 	};
-	if (process.env.GH_TOKEN)
-		headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
-
-	const res = await fetch(url, {
-		headers,
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	});
-	if (!res.ok) {
-		const err = new Error(`GET ${url} -> ${res.status}`);
-		err.status = res.status;
-		throw err;
+	if (new URL(url).hostname === GITHUB_API_HOST) {
+		headers.Accept = "application/vnd.github+json";
+		if (process.env.GH_TOKEN)
+			headers.Authorization = `Bearer ${process.env.GH_TOKEN}`;
 	}
-	return res.json();
+	return headers;
+}
+
+function isRetryableStatus(status) {
+	return status === 408 || status === 429 || status >= 500;
+}
+
+function parseRetryAfterMs(headerValue) {
+	if (!headerValue) return null;
+	const trimmed = headerValue.trim();
+	if (!trimmed) return null;
+	const seconds = Number(trimmed);
+	if (Number.isFinite(seconds) && seconds >= 0) {
+		return Math.min(seconds * 1_000, MAX_RETRY_DELAY_MS);
+	}
+	const dateMs = Date.parse(trimmed);
+	if (!Number.isNaN(dateMs)) {
+		return Math.min(Math.max(dateMs - Date.now(), 0), MAX_RETRY_DELAY_MS);
+	}
+	return null;
+}
+
+async function getJSON(url) {
+	const headers = buildHeaders(url);
+
+	for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+		try {
+			const res = await fetch(url, {
+				headers,
+				signal: AbortSignal.timeout(TIMEOUT_MS),
+			});
+			if (res.ok) {
+				return await res.json();
+			}
+
+			const retryAfterMs = parseRetryAfterMs(res.headers?.get("retry-after"));
+			await res.body?.cancel()?.catch(() => {});
+
+			const err = new Error(`GET ${url} -> ${res.status}`);
+			err.status = res.status;
+
+			if (!isRetryableStatus(res.status) || attempt === MAX_RETRIES) {
+				throw err;
+			}
+
+			const waitMs = Math.min(
+				retryAfterMs ?? BASE_BACKOFF_MS * 2 ** (attempt - 1),
+				MAX_RETRY_DELAY_MS,
+			);
+			log.warn(
+				{ url, status: res.status, attempt, maxRetries: MAX_RETRIES, waitMs },
+				"retrying after HTTP error",
+			);
+			await delay(waitMs);
+		} catch (err) {
+			if (err?.status !== undefined || attempt === MAX_RETRIES) {
+				throw err;
+			}
+
+			const waitMs = Math.min(
+				BASE_BACKOFF_MS * 2 ** (attempt - 1),
+				MAX_RETRY_DELAY_MS,
+			);
+			log.warn(
+				{ url, err: err.message, attempt, maxRetries: MAX_RETRIES, waitMs },
+				"retrying after network error",
+			);
+			await delay(waitMs);
+		}
+	}
 }
