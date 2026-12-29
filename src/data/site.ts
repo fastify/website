@@ -229,6 +229,11 @@ export const SPONSORS_TIER_3: Sponsor[] = [
 		url: "https://coreload.com/",
 		image: "coreload.svg",
 	},
+	{
+		name: "Continuum AI",
+		url: "https://continuum01.ai/",
+		image: "continuum-ai.svg",
+	},
 ];
 
 // Every logo shown on the site, highest visibility first.
