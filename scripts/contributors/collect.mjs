@@ -9,7 +9,11 @@
  * response envelopes that the paginators flatten away; and the 1,000-result cap
  * check needs the first page's total before deciding whether to split the range.
  */
+import { setTimeout as sleep } from "node:timers/promises";
 import {
+	INCOMPLETE_RETRY_DELAY_MS,
+	log,
+	MAX_RETRIES,
 	ORGANIZATION,
 	REVIEW_CONCURRENCY,
 	SEARCH_PAGE_SIZE,
@@ -22,35 +26,66 @@ import { ISSUE_SEARCH, MORE_REVIEWS, PULL_REQUEST_SEARCH } from "./queries.mjs";
 /** @typedef {{ graphql: (query: string, variables: Record<string, unknown>) => Promise<any> }} GraphqlClient */
 
 /**
+ * Commits keep landing while the pages are being read, so the result set can
+ * grow between requests. Extra commits are fine and are kept; only ending up
+ * with fewer commits than the first page announced is an error.
+ *
  * @param {RestClient} client
  * @param {string} organization
  * @param {string} fromDate
  * @param {string} toDate
+ * @param {{ retryDelayMs?: number }} [options]
  * @returns {Promise<any[]>}
  */
-export async function fetchCommitRange(client, organization, fromDate, toDate) {
-	const getPage = (/** @type {number} */ page) =>
-		client.request("GET /search/commits", {
-			q: `org:${organization} author-date:${fromDate}..${toDate}`,
-			sort: "author-date",
-			order: "asc",
-			per_page: SEARCH_PAGE_SIZE,
-			page,
-		});
-	const { data: first } = await getPage(1);
-	if (
-		!Number.isInteger(first.total_count) ||
-		first.total_count < 0 ||
-		typeof first.incomplete_results !== "boolean" ||
-		!Array.isArray(first.items)
-	) {
-		throw new Error("GitHub commit search response is invalid");
-	}
-	if (first.incomplete_results) {
-		throw new Error(
-			`GitHub returned incomplete commit results for ${fromDate}..${toDate}`,
-		);
-	}
+export async function fetchCommitRange(
+	client,
+	organization,
+	fromDate,
+	toDate,
+	options = {},
+) {
+	const { retryDelayMs = INCOMPLETE_RETRY_DELAY_MS } = options;
+
+	/**
+	 * GitHub answers 200 with `incomplete_results: true` when a search times out
+	 * on its side. Octokit's retry plugin only sees HTTP errors, so that case is
+	 * retried here.
+	 * @param {number} page
+	 */
+	const getPage = async (page) => {
+		for (let attempt = 0; ; attempt++) {
+			const { data } = await client.request("GET /search/commits", {
+				q: `org:${organization} author-date:${fromDate}..${toDate}`,
+				sort: "author-date",
+				order: "asc",
+				per_page: SEARCH_PAGE_SIZE,
+				page,
+			});
+			if (
+				!Number.isInteger(data.total_count) ||
+				data.total_count < 0 ||
+				typeof data.incomplete_results !== "boolean" ||
+				!Array.isArray(data.items)
+			) {
+				throw new Error(`GitHub commit search page ${page} is invalid`);
+			}
+			if (!data.incomplete_results) return data;
+
+			const target = `page ${page} of ${fromDate}..${toDate}`;
+			if (attempt >= MAX_RETRIES) {
+				throw new Error(
+					`GitHub returned incomplete commit results for ${target}`,
+				);
+			}
+			const delay = retryDelayMs * 2 ** attempt;
+			log.warn(
+				`GitHub returned incomplete commit results for ${target}; retrying in ${delay}ms`,
+			);
+			await sleep(delay);
+		}
+	};
+
+	const first = await getPage(1);
 	if (first.total_count > SEARCH_RESULT_CAP) {
 		const split = splitDateRange(fromDate, toDate);
 		if (!split) {
@@ -58,35 +93,37 @@ export async function fetchCommitRange(client, organization, fromDate, toDate) {
 		}
 		const [left, right] = await Promise.all(
 			split.map(([from, to]) =>
-				fetchCommitRange(client, organization, from, to),
+				fetchCommitRange(client, organization, from, to, options),
 			),
 		);
 		return [...left, ...right];
 	}
 
-	const items = [...(first.items ?? [])];
-	const pages = Math.ceil(first.total_count / SEARCH_PAGE_SIZE);
+	// A commit indexed on an already-read page pushes another one onto the next
+	// page, where it shows up a second time.
+	const commits = new Map();
+	const addAll = (/** @type {any[]} */ items) => {
+		for (const item of items) {
+			commits.set(`${item.repository?.full_name}:${item.sha}`, item);
+		}
+	};
+	// Follow the latest total: growth can push the last commits onto a new page.
+	const pageCount = (/** @type {number} */ total) =>
+		Math.ceil(Math.min(total, SEARCH_RESULT_CAP) / SEARCH_PAGE_SIZE);
+
+	addAll(first.items);
+	let pages = pageCount(first.total_count);
 	for (let page = 2; page <= pages; page++) {
-		const { data: result } = await getPage(page);
-		if (
-			typeof result.incomplete_results !== "boolean" ||
-			!Array.isArray(result.items)
-		) {
-			throw new Error(`GitHub commit search page ${page} is invalid`);
-		}
-		if (result.incomplete_results) {
-			throw new Error(
-				`GitHub returned incomplete commit results on page ${page}`,
-			);
-		}
-		items.push(...(result.items ?? []));
+		const result = await getPage(page);
+		addAll(result.items);
+		pages = pageCount(result.total_count);
 	}
-	if (items.length !== first.total_count) {
+	if (commits.size < first.total_count) {
 		throw new Error(
-			`GitHub commit search returned ${items.length} of ${first.total_count} results`,
+			`GitHub commit search returned ${commits.size} of ${first.total_count} results`,
 		);
 	}
-	return items;
+	return [...commits.values()];
 }
 
 /**

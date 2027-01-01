@@ -23,6 +23,7 @@ export const SEARCH_RESULT_CAP = 1_000;
 export const REQUEST_TIMEOUT_MS = 15_000;
 export const MAX_RETRIES = 4;
 export const MAX_RETRY_WAIT_MS = 60_000;
+export const INCOMPLETE_RETRY_DELAY_MS = 2_000;
 export const REVIEW_CONCURRENCY = 5;
 export const API_VERSION = "2026-03-10";
 export const USER_AGENT = "fastify-website-contributors";
